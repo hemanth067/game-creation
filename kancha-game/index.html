@@ -1,0 +1,1584 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kancha — The Marble Game</title>
+
+<style>
+:root {
+  --bg: #101a18;
+  --panel: #1b2925;
+  --text: #f5f1e7;
+  --muted: #9daea4;
+  --gold: #f1c56b;
+  --green: #9bd6a5;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  color: var(--text);
+  background:
+    radial-gradient(ellipse at top, #263c32, transparent 65%),
+    var(--bg);
+  font-family: Inter, system-ui, Arial, sans-serif;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+button:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+
+.app {
+  max-width: 1120px;
+  margin: auto;
+  padding: 24px;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.logo {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 15px;
+  background: var(--gold);
+  color: #263329;
+  font-size: 26px;
+}
+
+h1, h2, p { margin: 0; }
+
+.brand h1 {
+  font-size: 25px;
+  letter-spacing: -1px;
+}
+
+.brand p {
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 3px;
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--green);
+  font-size: 13px;
+}
+
+.status::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 270px;
+  gap: 22px;
+  align-items: start;
+}
+
+.game-panel, .side-panel {
+  background: rgba(27, 41, 37, .92);
+  border: 1px solid #34483f;
+  border-radius: 22px;
+  padding: 18px;
+}
+
+.game-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.game-top h2 { font-size: 17px; }
+
+.pill {
+  padding: 7px 11px;
+  border-radius: 30px;
+  background: #30473b;
+  color: var(--green);
+  font-size: 12px;
+}
+
+.board-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 16px;
+  background: #b9905f;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: rgba(12, 22, 18, .72);
+  text-align: center;
+  padding: 20px;
+}
+
+.overlay.show { display: flex; }
+
+.overlay-card {
+  max-width: 300px;
+}
+
+.overlay h2 {
+  font-size: 30px;
+  margin-bottom: 10px;
+}
+
+.overlay p {
+  color: #d0d9d1;
+  line-height: 1.5;
+  margin-bottom: 20px;
+}
+
+.game-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.hint {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.btn {
+  border: 0;
+  border-radius: 12px;
+  padding: 12px 16px;
+  font-weight: 700;
+  transition: transform .15s, filter .15s;
+}
+
+.btn:hover { filter: brightness(1.08); }
+.btn:active { transform: scale(.97); }
+
+.btn-primary {
+  background: var(--gold);
+  color: #202a22;
+}
+
+.btn-secondary {
+  background: #30443b;
+  color: var(--text);
+}
+
+.side-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.score-title {
+  color: var(--muted);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.score {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.player {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+
+.avatar {
+  width: 35px;
+  height: 35px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #30443b;
+  font-size: 17px;
+}
+
+.score-number {
+  font-size: 25px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.divider {
+  height: 1px;
+  background: #34483f;
+}
+
+.section-title {
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+
+.power-head {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 12px;
+  margin-bottom: 10px;
+}
+
+.power-track {
+  height: 9px;
+  background: #101a18;
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.power-fill {
+  height: 100%;
+  width: 35%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #83c98c, #f1c56b);
+  transition: width .1s;
+}
+
+.turn-message {
+  padding: 13px;
+  border-radius: 12px;
+  background: #263a30;
+  color: var(--green);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.rules {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.rules b { color: var(--text); }
+
+footer {
+  margin-top: 20px;
+  text-align: center;
+  color: #73877c;
+  font-size: 12px;
+}
+
+@media (max-width: 760px) {
+  .app { padding: 14px; }
+  header { margin-bottom: 18px; }
+  .layout { grid-template-columns: 1fr; }
+  .side-panel { display: grid; grid-template-columns: 1fr 1fr; }
+  .side-panel .divider { display: none; }
+  .side-panel .rules { grid-column: 1 / -1; }
+  .brand h1 { font-size: 21px; }
+  .game-panel, .side-panel { padding: 12px; border-radius: 16px; }
+  .game-controls { align-items: flex-start; }
+  .hint { max-width: 55%; }
+}
+
+@media (max-width: 420px) {
+  .status { font-size: 11px; }
+  .logo { width: 40px; height: 40px; }
+  .game-controls { flex-direction: column; }
+  .hint { max-width: none; }
+  .side-panel { grid-template-columns: 1fr; }
+  .side-panel .rules { grid-column: auto; }
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+<header>
+  <div class="brand">
+    <div class="logo">🔵</div>
+    <div>
+      <h1>Kancha</h1>
+      <p>The classic marble game</p>
+    </div>
+  </div>
+  <div class="status">Game ready</div>
+</header>
+
+<section class="game-panel" style="margin-bottom:22px;">
+  <div class="game-top">
+    <h2>🎮 Choose Game Mode</h2>
+    <span class="pill">2 players or computer</span>
+  </div>
+
+  <label for="gameMode" style="display:block;margin-bottom:8px;color:var(--muted);font-size:13px;">
+    How do you want to play?
+  </label>
+
+  <select id="gameMode" onchange="changeGameMode()" style="width:100%;padding:12px;border-radius:10px;border:1px solid #52675b;background:#101a18;color:var(--text);font:inherit;margin-bottom:14px;">
+    <option value="computer">1 Player vs Computer</option>
+    <option value="local">2 Players on Same Device</option>
+    <option value="online">2 Players Online (room code)</option>
+  </select>
+
+  <div id="onlineControls" hidden>
+    <label for="onlineName" style="display:block;margin-bottom:8px;color:var(--muted);font-size:13px;">
+      Your player name
+    </label>
+
+    <input id="onlineName" type="text" maxlength="20" placeholder="Enter your name" style="width:100%;padding:12px;border-radius:10px;border:1px solid #52675b;background:#101a18;color:var(--text);font:inherit;margin-bottom:12px;">
+
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      <button class="btn btn-primary" type="button" onclick="createOnlineRoom()">Create room</button>
+    </div>
+
+    <div class="divider" style="margin:16px 0;"></div>
+
+    <label for="roomCode" style="display:block;margin-bottom:8px;color:var(--muted);font-size:13px;">
+      Room code
+    </label>
+
+    <input id="roomCode" type="text" maxlength="6" placeholder="Enter 6-character code" style="width:100%;padding:12px;border-radius:10px;border:1px solid #52675b;background:#101a18;color:var(--text);font:inherit;margin-bottom:12px;text-transform:uppercase;">
+
+    <button class="btn btn-secondary" type="button" onclick="joinOnlineRoom()">Join room</button>
+
+    <p id="onlineStatus" role="status" aria-live="polite" style="margin-top:14px;color:var(--muted);font-size:13px;line-height:1.5;">
+      Select online mode to connect.
+    </p>
+
+    <div id="onlinePlayers" class="rules" style="margin-top:10px;"></div>
+
+    <p style="margin-top:10px;color:var(--muted);font-size:11px;line-height:1.5;">
+      Both players must connect to the same hosted server. Player 1 controls the shared game simulation.
+    </p>
+  </div>
+
+  <p id="modeHelp" style="color:var(--muted);font-size:12px;line-height:1.5;">
+    Play against the computer.
+  </p>
+</section>
+
+<main class="layout">
+
+  <section class="game-panel">
+    <div class="game-top">
+      <h2>Marble arena</h2>
+      <span class="pill" id="turnBadge">Your turn</span>
+    </div>
+
+    <div class="board-wrap">
+      <canvas id="board" width="720" height="720"></canvas>
+
+      <div class="overlay" id="overlay">
+        <div class="overlay-card">
+          <h2 id="endTitle">Game over!</h2>
+          <p id="endText">Start a new game to play again.</p>
+          <button class="btn btn-primary" onclick="newGame()">
+            Play again
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="game-controls">
+      <p class="hint" id="hint">
+        Pull back from your blue marble, then release to shoot.
+      </p>
+
+      <button class="btn btn-secondary" onclick="newGame()">
+        ↻ New game
+      </button>
+    </div>
+  </section>
+
+  <aside class="side-panel">
+    <section>
+      <div class="score-title">Match score</div>
+
+      <div class="score">
+        <div class="player">
+          <div class="avatar">🔵</div>
+          <span id="playerOneLabel">Player 1</span>
+        </div>
+        <div class="score-number" id="playerScore">0</div>
+      </div>
+
+      <div class="score">
+        <div class="player">
+          <div class="avatar">🟠</div>
+          <span id="playerTwoLabel">Computer</span>
+        </div>
+        <div class="score-number" id="computerScore">0</div>
+      </div>
+    </section>
+
+    <div class="divider"></div>
+
+    <section>
+      <h3 class="section-title">Shot power</h3>
+      <div class="power-head">
+        <span>Power</span>
+        <span id="powerValue">0%</span>
+      </div>
+      <div class="power-track">
+        <div class="power-fill" id="powerFill"></div>
+      </div>
+    </section>
+
+    <div class="turn-message" id="message">
+      Aim carefully. Knock the target marbles out of the circle!
+    </div>
+
+    <div class="divider"></div>
+
+    <section class="rules">
+      <h3 class="section-title">How to play</h3>
+      <p>
+        <b>1.</b> Pull back from your blue shooter marble.<br>
+        <b>2.</b> Aim at the colored marbles inside the circle.<br>
+        <b>3.</b> Release to shoot. Knock marbles out to score.<br>
+        <b>4.</b> The player with the highest score wins.
+      </p>
+    </section>
+  </aside>
+</main>
+
+<footer>
+  Kancha · A classic game of skill, aim and timing
+</footer>
+</div>
+
+<script src="https://cdn.socket.io/4.8.1/socket.io.min.js"></script>
+<script>
+
+let gameId = null;
+let socket = null;
+let onlineRoomCode = null;
+let onlinePlayerId = null;
+let onlinePlayerIndex = null;
+let onlineGameStarted = false;
+let onlineIsHost = false;
+let onlineLastSync = 0;
+let gameMode = "computer";
+
+const onlineStatusElement = document.getElementById("onlineStatus");
+const onlinePlayersElement = document.getElementById("onlinePlayers");
+
+if (typeof io === "function") {
+  socket = io();
+
+  socket.on("connect", () => {
+    if (onlineStatusElement) {
+      onlineStatusElement.textContent =
+        "Connected to server. Create a room or join with a code.";
+    }
+  });
+
+  socket.on("connect_error", () => {
+    if (onlineStatusElement) {
+      onlineStatusElement.textContent =
+        "Cannot connect to server. Check that app.py is running.";
+    }
+  });
+
+  socket.on("room_update", room => {
+    if (!room) return;
+
+    onlineRoomCode = room.room_code || onlineRoomCode;
+
+    if (onlineStatusElement) {
+      onlineStatusElement.textContent =
+        `Room ${onlineRoomCode} — ${room.status || "waiting"}`;
+    }
+
+    updateOnlineRoomDisplay(room);
+
+    const players = room.players || [];
+
+    if (players[0]) {
+      document.getElementById("playerOneLabel").textContent =
+        players[0].name;
+    }
+
+    if (players[1]) {
+      document.getElementById("playerTwoLabel").textContent =
+        players[1].name;
+    }
+  });
+
+  socket.on("online_game_started", data => {
+    onlinePlayerIndex = data.player_index;
+    onlineIsHost = onlinePlayerIndex === 0;
+    onlineGameStarted = true;
+
+    newGame(true);
+
+    if (onlineStatusElement) {
+      onlineStatusElement.textContent = onlineIsHost
+        ? "Both players connected. You are Player 1 (game host). Your turn first."
+        : "Both players connected. You are Player 2. Waiting for Player 1's game state.";
+    }
+
+    updateUI();
+  });
+
+  socket.on("online_shot", data => {
+    if (!onlineIsHost || !data) return;
+
+    shooter.vx = Number(data.vx) || 0;
+    shooter.vy = Number(data.vy) || 0;
+    moving = true;
+    dragging = false;
+    pointer = null;
+  });
+
+  socket.on("online_state", data => {
+    if (!data || onlineIsHost) return;
+    applyOnlineState(data.state);
+  });
+
+  socket.on("online_game_restart", data => {
+    newGame(true);
+
+    if (data && data.state) {
+      applyOnlineState(data.state);
+    }
+  });
+
+  socket.on("online_opponent_left", () => {
+    onlineGameStarted = false;
+
+    if (onlineStatusElement) {
+      onlineStatusElement.textContent =
+        "Your opponent disconnected. Waiting for another player.";
+    }
+  });
+
+} else if (onlineStatusElement) {
+  onlineStatusElement.textContent =
+    "Socket.IO library unavailable. Check your internet connection.";
+}
+
+
+function updateOnlineRoomDisplay(room) {
+  if (!onlinePlayersElement || !room) return;
+
+  onlinePlayersElement.replaceChildren();
+
+  const heading = document.createElement("strong");
+  heading.textContent = "Players in room";
+  onlinePlayersElement.appendChild(heading);
+
+  (room.players || []).forEach(player => {
+    const line = document.createElement("p");
+    line.style.marginTop = "7px";
+    line.textContent =
+      `${player.name}: ${player.score ?? 0} points`;
+
+    onlinePlayersElement.appendChild(line);
+  });
+}
+
+
+function createOnlineRoom() {
+  if (!socket || !socket.connected) {
+    if (onlineStatusElement) {
+      onlineStatusElement.textContent =
+        "Not connected. Start the Flask server and refresh.";
+    }
+    return;
+  }
+
+  const name =
+    document.getElementById("onlineName").value.trim();
+
+  if (!name) {
+    alert("Please enter your player name.");
+    return;
+  }
+
+  socket.emit("create_online_room", { name }, response => {
+    if (!response || !response.ok) {
+      if (onlineStatusElement) {
+        onlineStatusElement.textContent =
+          response?.error || "Could not create room.";
+      }
+      return;
+    }
+
+    onlineRoomCode = response.room.room_code;
+    onlinePlayerId = response.player_id;
+
+    document.getElementById("roomCode").value =
+      onlineRoomCode;
+
+    if (onlineStatusElement) {
+      onlineStatusElement.textContent =
+        `Room created! Share code ${onlineRoomCode} with your friend.`;
+    }
+
+    updateOnlineRoomDisplay(response.room);
+  });
+}
+
+
+function joinOnlineRoom() {
+  if (!socket || !socket.connected) {
+    if (onlineStatusElement) {
+      onlineStatusElement.textContent =
+        "Not connected. Start the Flask server and refresh.";
+    }
+    return;
+  }
+
+  const name =
+    document.getElementById("onlineName").value.trim();
+
+  const room_code =
+    document.getElementById("roomCode").value.trim().toUpperCase();
+
+  if (!name || !room_code) {
+    alert("Enter your name and the room code.");
+    return;
+  }
+
+  socket.emit("join_online_room", { name, room_code }, response => {
+    if (!response || !response.ok) {
+      if (onlineStatusElement) {
+        onlineStatusElement.textContent =
+          response?.error || "Could not join room.";
+      }
+      return;
+    }
+
+    onlineRoomCode = response.room.room_code;
+    onlinePlayerId = response.player_id;
+
+    if (onlineStatusElement) {
+      onlineStatusElement.textContent =
+        `Joined room ${onlineRoomCode}.`;
+    }
+
+    updateOnlineRoomDisplay(response.room);
+  });
+}
+
+
+function changeGameMode() {
+  const selector = document.getElementById("gameMode");
+  gameMode = selector.value;
+
+  document.getElementById("onlineControls").hidden =
+    gameMode !== "online";
+
+  const help = document.getElementById("modeHelp");
+
+  if (gameMode === "computer") {
+    help.textContent =
+      "You play against the computer. You shoot first.";
+
+    document.getElementById("playerOneLabel").textContent = "You";
+    document.getElementById("playerTwoLabel").textContent = "Computer";
+
+  } else if (gameMode === "local") {
+    help.textContent =
+      "Two people share this device. Player 1 and Player 2 take turns.";
+
+    document.getElementById("playerOneLabel").textContent = "Player 1";
+    document.getElementById("playerTwoLabel").textContent = "Player 2";
+
+  } else {
+    help.textContent =
+      "Create a room and share its code. The second player joins from another device; both play the same match online.";
+
+    document.getElementById("playerOneLabel").textContent = "Player 1";
+    document.getElementById("playerTwoLabel").textContent = "Player 2";
+
+    onlineGameStarted = false;
+    onlinePlayerIndex = null;
+    onlineIsHost = false;
+  }
+
+  newGame();
+}
+
+
+async function createBackendGame() {
+  const response = await fetch("/api/new-game", {
+    method: "POST"
+  });
+
+  if (!response.ok) {
+    throw new Error("Could not create game");
+  }
+
+  const game = await response.json();
+  gameId = game.id;
+}
+
+
+async function sendScoreToBackend(player) {
+  if (!gameId) return;
+
+  const response = await fetch("/api/score", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      game_id: gameId,
+      player: player
+    })
+  });
+
+  if (!response.ok) {
+    throw new Error("Could not save score");
+  }
+
+  return await response.json();
+}
+
+
+async function finishBackendGame() {
+  if (!gameId) return;
+
+  const response = await fetch("/api/finish-game", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      game_id: gameId
+    })
+  });
+
+  if (!response.ok) {
+    throw new Error("Could not finish game");
+  }
+
+  return await response.json();
+}
+
+
+const canvas = document.getElementById("board");
+const ctx = canvas.getContext("2d");
+
+const SIZE = 720;
+const center = { x: 360, y: 360 };
+const circleRadius = 245;
+const marbleRadius = 17;
+
+const colors = [
+  "#ed635c", "#f3d46b", "#5ebc91",
+  "#b68ae0", "#f39c57", "#65b8e9"
+];
+
+let targets = [];
+let shooter;
+let dragging = false;
+let pointer = null;
+let moving = false;
+let turn = "player1";
+let playerScore = 0;
+let computerScore = 0;
+let gameOver = false;
+let shotCount = 0;
+let lastTime = 0;
+
+
+function createMarble(x, y, color, owner) {
+  return {
+    x, y, vx: 0, vy: 0,
+    r: marbleRadius,
+    color, owner, active: true
+  };
+}
+
+
+function newGame(skipOnlineBroadcast = false) {
+  if (
+    gameMode === "online" &&
+    onlineGameStarted &&
+    !onlineIsHost &&
+    !skipOnlineBroadcast
+  ) {
+    if (onlineStatusElement) {
+      onlineStatusElement.textContent =
+        "Only Player 1 can restart the online match.";
+    }
+    return;
+  }
+
+  if (
+    gameMode === "online" &&
+    onlineGameStarted &&
+    onlineIsHost &&
+    !skipOnlineBroadcast &&
+    socket
+  ) {
+    socket.emit("online_restart", {
+      room_code: onlineRoomCode
+    });
+    return;
+  }
+
+  targets = [];
+  playerScore = 0;
+  computerScore = 0;
+  turn = "player1";
+  moving = false;
+  gameOver = false;
+  dragging = false;
+  pointer = null;
+  shotCount = 0;
+
+  // Arrange the target marbles in the center.
+  const positions = [
+    [0, 0], [55, 0], [-55, 0],
+    [28, 48], [-28, 48],
+    [28, -48], [-28, -48],
+    [0, 96], [0, -96], [82, 48],
+    [-82, 48], [82, -48], [-82, -48]
+  ];
+
+  positions.forEach((pos, i) => {
+    targets.push(createMarble(
+      center.x + pos[0],
+      center.y + pos[1],
+      colors[i % colors.length],
+      "target"
+    ));
+  });
+
+  shooter = createMarble(
+    center.x, center.y + 285,
+    "#398de7", "shooter"
+  );
+
+  document.getElementById("overlay").classList.remove("show");
+
+  updateUI();
+  draw();
+
+  if (
+    gameMode === "online" &&
+    onlineIsHost &&
+    onlineGameStarted &&
+    socket
+  ) {
+    socket.emit("online_state", {
+      room_code: onlineRoomCode,
+      state: getOnlineState()
+    });
+  }
+}
+
+
+function isHumanTurn() {
+  if (gameMode === "online") {
+    return onlineGameStarted &&
+      onlinePlayerIndex !== null &&
+      turn === (onlinePlayerIndex === 0 ? "player1" : "player2") &&
+      !moving &&
+      !gameOver;
+  }
+
+  return turn === "player1" ||
+    (gameMode === "local" && turn === "player2");
+}
+
+
+function updateUI() {
+  document.getElementById("playerScore").textContent =
+    playerScore;
+
+  document.getElementById("computerScore").textContent =
+    computerScore;
+
+  const turnName =
+    turn === "player1"
+      ? (gameMode === "computer" ? "You" : "Player 1")
+      : turn === "player2"
+        ? "Player 2"
+        : "Computer";
+
+  document.getElementById("turnBadge").textContent =
+    `${turnName}'s turn`;
+
+  document.getElementById("message").textContent =
+    turn === "computer"
+      ? "The computer is taking its shot..."
+      : `${turnName}: aim carefully and knock target marbles out of the circle!`;
+
+  document.getElementById("hint").textContent =
+    turn === "computer"
+      ? "Wait for the computer to finish its turn."
+      : `Pull back from the shooter marble, then release to shoot (${turnName}).`;
+
+  shooter.color =
+    turn === "player2" ? "#e64b55" : "#398de7";
+}
+
+
+function updatePower(value) {
+  const percent =
+    Math.round(Math.min(value, 160) / 160 * 100);
+
+  document.getElementById("powerValue").textContent =
+    percent + "%";
+
+  document.getElementById("powerFill").style.width =
+    percent + "%";
+}
+
+
+function drawMarble(m) {
+  if (!m.active) return;
+
+  // Soft shadow
+  ctx.beginPath();
+  ctx.ellipse(
+    m.x + 4, m.y + 7,
+    m.r, m.r * .72,
+    0, 0, Math.PI * 2
+  );
+  ctx.fillStyle = "rgba(46,32,20,.25)";
+  ctx.fill();
+
+  // Marble body
+  const gradient = ctx.createRadialGradient(
+    m.x - m.r * .35, m.y - m.r * .4, 2,
+    m.x, m.y, m.r * 1.2
+  );
+
+  gradient.addColorStop(0, "#ffffff");
+  gradient.addColorStop(.16, m.color);
+  gradient.addColorStop(.7, m.color);  gradient.addColorStop(1, "#26332d");
+
+  ctx.beginPath();
+  ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+  ctx.fillStyle = gradient;
+  ctx.fill();
+
+  // Glass shine
+  ctx.beginPath();
+  ctx.ellipse(
+    m.x - 5, m.y - 7,
+    m.r * .27, m.r * .15,
+    -.6, 0, Math.PI * 2
+  );
+  ctx.fillStyle = "rgba(255,255,255,.8)";
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+  ctx.strokeStyle = "rgba(255,255,255,.25)";
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+}
+
+function draw() {
+  ctx.clearRect(0, 0, SIZE, SIZE);
+
+  // Sand surface
+  ctx.fillStyle = "#c8a06c";
+  ctx.fillRect(0, 0, SIZE, SIZE);
+
+  // Ground texture
+  for (let i = 0; i < 140; i++) {
+    const x = (i * 97) % SIZE;
+    const y = (i * 173) % SIZE;
+
+    ctx.fillStyle =
+      i % 2 ? "#b88f5e" : "#d5b17c";
+
+    ctx.fillRect(x, y, 2, 2);
+  }
+
+  // Circle shadow
+  ctx.beginPath();
+  ctx.arc(
+    center.x, center.y + 5,
+    circleRadius, 0, Math.PI * 2
+  );
+  ctx.fillStyle = "rgba(63,43,24,.2)";
+  ctx.fill();
+
+  // Circle
+  ctx.beginPath();
+  ctx.arc(
+    center.x, center.y,
+    circleRadius, 0, Math.PI * 2
+  );
+  ctx.fillStyle = "#bd925b";
+  ctx.fill();
+  ctx.strokeStyle = "#74502e";
+  ctx.lineWidth = 7;
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(
+    center.x, center.y,
+    circleRadius - 8, 0, Math.PI * 2
+  );
+  ctx.strokeStyle = "rgba(255,235,190,.45)";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  targets.forEach(drawMarble);
+  drawMarble(shooter);
+
+  // Aiming indicator
+  if (dragging && pointer && isHumanTurn()) {
+    const dx = shooter.x - pointer.x;
+    const dy = shooter.y - pointer.y;
+    const distance = Math.hypot(dx, dy);
+    const power = Math.min(distance, 160);
+
+    ctx.beginPath();
+    ctx.moveTo(shooter.x, shooter.y);
+    ctx.lineTo(
+      shooter.x + dx / Math.max(distance, 1) * power,
+      shooter.y + dy / Math.max(distance, 1) * power
+    );
+
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 4;
+    ctx.setLineDash([10, 8]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Direction arrow
+    const angle = Math.atan2(dy, dx);
+
+    const tipX =
+      shooter.x + dx / Math.max(distance, 1) * power;
+
+    const tipY =
+      shooter.y + dy / Math.max(distance, 1) * power;
+
+    ctx.beginPath();
+    ctx.moveTo(tipX, tipY);
+
+    ctx.lineTo(
+      tipX - 12 * Math.cos(angle - .5),
+      tipY - 12 * Math.sin(angle - .5)
+    );
+
+    ctx.lineTo(
+      tipX - 12 * Math.cos(angle + .5),
+      tipY - 12 * Math.sin(angle + .5)
+    );
+
+    ctx.closePath();
+    ctx.fillStyle = "#ffffff";
+    ctx.fill();
+
+    updatePower(power);
+  }
+}
+
+
+function getPointer(e) {
+  const rect = canvas.getBoundingClientRect();
+
+  return {
+    x: (e.clientX - rect.left) * SIZE / rect.width,
+    y: (e.clientY - rect.top) * SIZE / rect.height
+  };
+}
+
+
+// Start aiming
+canvas.addEventListener("pointerdown", e => {
+  if (!isHumanTurn() || moving || gameOver) return;
+
+  const p = getPointer(e);
+
+  if (Math.hypot(
+    p.x - shooter.x,
+    p.y - shooter.y
+  ) < 45) {
+    dragging = true;
+    pointer = p;
+
+    canvas.setPointerCapture(e.pointerId);
+    draw();
+  }
+});
+
+
+// Move aiming pointer
+canvas.addEventListener("pointermove", e => {
+  if (!dragging) return;
+
+  pointer = getPointer(e);
+  draw();
+});
+
+
+// Release and shoot
+canvas.addEventListener("pointerup", e => {
+  if (!dragging) return;
+
+  pointer = getPointer(e);
+  dragging = false;
+
+  const dx = shooter.x - pointer.x;
+  const dy = shooter.y - pointer.y;
+  const distance = Math.hypot(dx, dy);
+
+  if (distance > 8) {
+    const power = Math.min(distance, 160);
+    const speed = power * .105;
+
+    const vx = dx / distance * speed;
+    const vy = dy / distance * speed;
+
+    if (gameMode === "online") {
+      if (socket && onlineGameStarted) {
+        socket.emit(
+          "online_shot_request",
+          {
+            room_code: onlineRoomCode,
+            vx,
+            vy
+          },
+          response => {
+            if (!response || !response.ok) {
+              if (onlineStatusElement) {
+                onlineStatusElement.textContent =
+                  response?.error || "Shot was not accepted.";
+              }
+            }
+          }
+        );
+      }
+    } else {
+      shooter.vx = vx;
+      shooter.vy = vy;
+      moving = true;
+    }
+
+    shotCount++;
+  }
+
+  pointer = null;
+  updatePower(0);
+  draw();
+});
+
+
+// Marble movement and collision response
+function physics(dt) {
+  const all = [...targets, shooter];
+  const frame = Math.min(dt / 16.67, 2);
+
+  all.forEach(m => {
+    if (!m.active) return;
+
+    m.x += m.vx * frame;
+    m.y += m.vy * frame;
+
+    const friction = Math.pow(.986, frame);
+
+    m.vx *= friction;
+    m.vy *= friction;
+
+    if (Math.abs(m.vx) < .035) m.vx = 0;
+    if (Math.abs(m.vy) < .035) m.vy = 0;
+
+    const d = Math.hypot(
+      m.x - center.x,
+      m.y - center.y
+    );
+
+    // Target marbles score when they leave the circle.
+    if (
+      m.owner === "target" &&
+      d > circleRadius + m.r
+    ) {
+      m.active = false;
+
+      if (turn === "player1") {
+        playerScore++;
+
+        if (gameMode === "computer") {
+          sendScoreToBackend("player")
+            .catch(error => console.error(error));
+        }
+
+      } else {
+        computerScore++;
+
+        if (
+          gameMode === "computer" &&
+          turn === "computer"
+        ) {
+          sendScoreToBackend("computer")
+            .catch(error => console.error(error));
+        }
+      }
+
+      updateUI();
+    }
+
+    // Keep the shooter inside the arena.
+    if (m === shooter && d > 325) {
+      m.x =
+        center.x + (m.x - center.x) / d * 325;
+
+      m.y =
+        center.y + (m.y - center.y) / d * 325;
+
+      m.vx *= -.65;
+      m.vy *= -.65;
+    }
+  });
+
+  // Equal-mass marble collisions.
+  for (let i = 0; i < all.length; i++) {
+    for (let j = i + 1; j < all.length; j++) {
+      const a = all[i];
+      const b = all[j];
+
+      if (!a.active || !b.active) continue;
+
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+
+      const dist = Math.hypot(dx, dy);
+      const minDist = a.r + b.r;
+
+      if (dist > 0 && dist < minDist) {
+        const nx = dx / dist;
+        const ny = dy / dist;
+
+        const overlap = minDist - dist;
+
+        a.x -= nx * overlap / 2;
+        a.y -= ny * overlap / 2;
+
+        b.x += nx * overlap / 2;
+        b.y += ny * overlap / 2;
+
+        const relative =
+          (a.vx - b.vx) * nx +
+          (a.vy - b.vy) * ny;
+
+        if (relative > 0) {
+          a.vx -= relative * nx;
+          a.vy -= relative * ny;
+
+          b.vx += relative * nx;
+          b.vy += relative * ny;
+        }
+      }
+    }
+  }
+}
+
+
+// Computer chooses the closest target
+function computerTurn() {
+  if (gameOver) return;
+
+  const remaining =
+    targets.filter(m => m.active);
+
+  if (!remaining.length) {
+    finishGame();
+    return;
+  }
+
+  let target = remaining[0];
+  let best = Infinity;
+
+  remaining.forEach(m => {
+    const d = Math.hypot(
+      m.x - shooter.x,
+      m.y - shooter.y
+    );
+
+    if (d < best) {
+      best = d;
+      target = m;
+    }
+  });
+
+  const dx = target.x - shooter.x;
+  const dy = target.y - shooter.y;
+  const d = Math.hypot(dx, dy);
+
+  shooter.vx = dx / d * 11;
+  shooter.vy = dy / d * 11;
+
+  moving = true;
+}
+
+
+// Change turns after all marbles stop
+function checkTurn() {
+  const all = [...targets, shooter];
+
+  const stillMoving = all.some(m =>
+    m.active &&
+    (
+      Math.abs(m.vx) > .05 ||
+      Math.abs(m.vy) > .05
+    )
+  );
+
+  if (stillMoving || !moving) return;
+
+  moving = false;
+
+  if (targets.every(m => !m.active)) {
+    finishGame();
+
+    if (
+      gameMode === "online" &&
+      onlineIsHost &&
+      socket
+    ) {
+      socket.emit("online_turn_complete", {
+        room_code: onlineRoomCode,
+        state: getOnlineState()
+      });
+    }
+
+    return;
+  }
+
+  if (gameMode === "local") {
+    turn =
+      turn === "player1" ? "player2" : "player1";
+
+  } else if (gameMode === "computer") {
+    if (turn === "player1") {
+      turn = "computer";
+      updateUI();
+
+      setTimeout(computerTurn, 650);
+      return;
+    }
+
+    turn = "player1";
+
+  } else if (gameMode === "online") {
+    if (!onlineIsHost) return;
+
+    turn =
+      turn === "player1" ? "player2" : "player1";
+  }
+
+  shooter.x = center.x;
+  shooter.y = center.y + 285;
+  shooter.vx = 0;
+  shooter.vy = 0;
+
+  updateUI();
+
+  if (
+    gameMode === "online" &&
+    onlineIsHost &&
+    socket
+  ) {
+    socket.emit("online_turn_complete", {
+      room_code: onlineRoomCode,
+      state: getOnlineState()
+    });
+  }
+}
+
+
+// Prepare game state for online players
+function getOnlineState() {
+  return {
+    targets: targets.map(m => ({ ...m })),
+    shooter: { ...shooter },
+    playerScore,
+    computerScore,
+    turn,
+    moving,
+    gameOver,
+    shotCount
+  };
+}
+
+
+// Receive game state from online host
+function applyOnlineState(state) {
+  if (!state) return;
+
+  targets =
+    (state.targets || []).map(m => ({ ...m }));
+
+  if (state.shooter) {
+    shooter = { ...state.shooter };
+  }
+
+  playerScore = Number(state.playerScore) || 0;
+  computerScore = Number(state.computerScore) || 0;
+  turn = state.turn || "player1";
+  moving = !!state.moving;
+  gameOver = !!state.gameOver;
+  shotCount = Number(state.shotCount) || 0;
+
+  if (gameOver) {
+    const firstName =
+      document.getElementById("playerOneLabel").textContent;
+
+    const secondName =
+      document.getElementById("playerTwoLabel").textContent;
+
+    const winner =
+      playerScore > computerScore
+        ? firstName
+        : computerScore > playerScore
+          ? secondName
+          : "Nobody";
+
+    document.getElementById("endTitle").textContent =
+      winner === "Nobody"
+        ? "It's a tie!"
+        : `${winner} wins! 🎉`;
+
+    document.getElementById("endText").textContent =
+      `Final score: ${firstName} ${playerScore} — ${secondName} ${computerScore}`;
+
+    document.getElementById("overlay").classList.add("show");
+
+  } else {
+    document.getElementById("overlay").classList.remove("show");
+  }
+
+  updateUI();
+  draw();
+}
+
+
+// Finish the game and show the winner
+function finishGame() {
+  if (gameMode === "computer") {
+    finishBackendGame().catch(console.error);
+  }
+
+  gameOver = true;
+
+  const firstName =
+    gameMode === "computer"
+      ? "You"
+      : document.getElementById("playerOneLabel").textContent;
+
+  const secondName =
+    gameMode === "computer"
+      ? "Computer"
+      : document.getElementById("playerTwoLabel").textContent;
+
+  const winner =
+    playerScore > computerScore
+      ? firstName
+      : computerScore > playerScore
+        ? secondName
+        : "Nobody";
+
+  document.getElementById("endTitle").textContent =
+    winner === "Nobody"
+      ? "It's a tie!"
+      : `${winner} wins! 🎉`;
+
+  document.getElementById("endText").textContent =
+    `Final score: ${firstName} ${playerScore} — ${secondName} ${computerScore}`;
+
+  document.getElementById("overlay").classList.add("show");
+}
+
+
+// Main game loop
+function loop(time) {
+  const dt = lastTime
+    ? Math.min(time - lastTime, 33)
+    : 16.67;
+
+  lastTime = time;
+
+  if (
+    moving &&
+    (gameMode !== "online" || onlineIsHost)
+  ) {
+    physics(dt);
+    checkTurn();
+  }
+
+  if (
+    gameMode === "online" &&
+    onlineIsHost &&
+    onlineGameStarted &&
+    socket &&
+    time - onlineLastSync > 60
+  ) {
+    onlineLastSync = time;
+
+    socket.emit("online_state", {
+      room_code: onlineRoomCode,
+      state: getOnlineState()
+    });
+  }
+
+  draw();
+  requestAnimationFrame(loop);
+}
+
+
+// Start the game
+changeGameMode();
+requestAnimationFrame(loop);
+
+</script>
+</body>
+</html>
